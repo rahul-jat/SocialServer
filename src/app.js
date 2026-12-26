@@ -1,7 +1,6 @@
+import Process from "node:process";
 import express from "express";
-import expess from "express";
 
-const PORT = 3000;
 const app = express();
 
 app.get("/user", (req, res) => {
@@ -36,6 +35,6 @@ app.use("/", (req, res) => {
   res.end("Dafault '/' route for SocialServer Application....");
 });
 
-app.listen(PORT, () => {
-  console.log(`Express server running on http://localhost:${PORT}`);
+app.listen(Process.env.PORT, () => {
+  console.log(`Express server running on http://localhost:${Process.env.PORT}`);
 });

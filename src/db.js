@@ -1,9 +1,7 @@
 import { MongoClient } from "mongodb";
+import Process from "node:process";
 
-const MONGODB_URI =
-  "mongodb+srv://rahuljatparv_db_user:X7RBU1F5XQ6YdIxo@cluster0.dkbvezh.mongodb.net";
-
-const client = new MongoClient(MONGODB_URI);
+const client = new MongoClient(Process.env.MONGODB_URI);
 
 async function connectDb() {
   try {
