@@ -61,7 +61,9 @@ app.patch("/user", async (req, res) => {
   const userId = req.body.userId;
   const data = req.body;
   try {
-    const updateUser = await User.findByIdAndUpdate(userId, data);
+    const updateUser = await User.findByIdAndUpdate(userId, data, {
+      runValidators: true,
+    });
     if (!updateUser) {
       res.status(404).send("User not found");
     } else {
@@ -94,9 +96,8 @@ app.delete("/user", async (req, res) => {
  */
 app.use("/", (err, req, res, next) => {
   if (err) {
-    res.send("Something wend wrong -> '/'");
+    res.send("Error - " + err.message);
   }
-  console.log("Default Route 1");
 });
 
 connectDatabase()
