@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import validator from "validator";
 
 const userSchema = new mongoose.Schema(
   {
@@ -20,10 +21,12 @@ const userSchema = new mongoose.Schema(
     email: {
       type: String,
       required: true,
-      lowercase: true,
       trim: true,
-      minLength: 1,
-      maxLength: 255,
+      validate(value) {
+        if (!validator.isEmail(value)) {
+          throw new Error("Not a valid email.!");
+        }
+      },
     },
     gender: {
       type: String,
@@ -46,7 +49,23 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
+      validate(value) {
+        if (!validator.isStrongPassword(value)) {
+          throw new Error("Enter a strong password.!");
+        }
+      },
     },
+    photoUrl: {
+      type: String,
+      default:
+        "https://media.istockphoto.com/id/2212478701/vector/monochrome-female-silhouette-with-short-hair.jpg",
+      validate(value) {
+        if (!validator.isURL(value)) {
+          throw new Error("Not a value image url");
+        }
+      },
+    },
+    skills: [String],
   },
   {
     timestamps: true,
