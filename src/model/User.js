@@ -1,5 +1,8 @@
 import mongoose from "mongoose";
 import validator from "validator";
+import jwt from "jsonwebtoken";
+import process from "node:process";
+import { hashPassword, comparePassword } from "../utils/hashing.mjs";
 
 const userSchema = new mongoose.Schema(
   {
@@ -71,6 +74,19 @@ const userSchema = new mongoose.Schema(
     timestamps: true,
   },
 );
+
+userSchema.methods.verifyPassword = function (password) {
+  return comparePassword(password, this.password);
+};
+
+userSchema.methods.createSessionToken = async function () {
+  const token = await jwt.sign(
+    { _id: this._id, email: this.email },
+    process.env.JWT_SECRET,
+    { expiresIn: 60 },
+  );
+  return token;
+};
 
 const User = mongoose.model("User", userSchema);
 

@@ -1,13 +1,17 @@
 import Process from "node:process";
 import express from "express";
-import bcrypt from "bcrypt";
+import cookieParser from "cookie-parser";
+
 import { connectDatabase } from "./config/database.js";
 import User from "./model/User.js";
 import { validdate } from "./utils/validation.js";
+import { hashPassword } from "./utils/hashing.mjs";
+import { userAuth } from "./middlewares/auth.js";
 
 const app = express();
 
 app.use(express.json());
+app.use(cookieParser());
 
 /*
  *   CREATE NEW USER.
@@ -28,8 +32,8 @@ app.post("/signup", async (req, res) => {
     // validdate the req params.
     validdate(req.body);
 
-    // Encrypt password before storing to db.
-    const EncryptedPassword = await bcrypt.hash(password, 10);
+    // create a hash of pass before storing to db.
+    const hashedPassword = await hashPassword(password);
 
     const user = new User({
       firstName,
@@ -38,7 +42,7 @@ app.post("/signup", async (req, res) => {
       gender,
       address,
       age,
-      password: EncryptedPassword,
+      password: hashedPassword,
       photoUrl,
       skills,
     });
@@ -55,23 +59,34 @@ app.post("/signup", async (req, res) => {
 app.post("/login", async (req, res) => {
   try {
     const { email, password } = req.body;
-    // validdate the req params.
+    // validdate the Creds.
     validdate(req.body);
 
     // Find user by email.
-    const user = await User.find({ email });
-    if (user.length === 0) {
+    const user = await User.findOne({ email });
+    if (!user) {
       res.send("Login Failed - Invalid creds");
     } else {
-      const compare = await bcrypt.compare(password, user[0].password);
-      if (compare) {
-        res.send(
-          "SUCCESS - Hello " + user[0].firstName + " " + user[0].lastName,
-        );
+      const isAuthenticated = await user.verifyPassword(password);
+      if (isAuthenticated) {
+        const token = await user.createSessionToken();
+        res.cookie("social-token", token);
+        res.send("SUCCESS - Hello " + user.firstName + " " + user.lastName);
       } else {
         res.send("Login Failed - Invalid creds");
       }
     }
+  } catch (err) {
+    res.status(500).send("Error - " + err);
+  }
+});
+
+/*
+ *   GET PROFILE.
+ */
+app.get("/profile", userAuth, (req, res) => {
+  try {
+    res.send(req.user);
   } catch (err) {
     res.status(500).send("Error - " + err);
   }
@@ -148,7 +163,7 @@ app.delete("/user", async (req, res) => {
 });
 
 /*
- *   DEFAUKT ROUTE FOR ERROR FALLBACK.
+ *   DEFAULT ROUTE FOR ERROR FALLBACK.
  */
 app.use("/", (err, req, res, next) => {
   if (err) {
