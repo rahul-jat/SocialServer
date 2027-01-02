@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import validator from "validator";
 import jwt from "jsonwebtoken";
 import process from "node:process";
-import { hashPassword, comparePassword } from "../utils/hashing.mjs";
+import { comparePassword } from "../utils/hashing.js";
 
 const userSchema = new mongoose.Schema(
   {
