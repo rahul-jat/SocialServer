@@ -3,10 +3,10 @@ import express from "express";
 import cookieParser from "cookie-parser";
 
 import { connectDatabase } from "./config/database.js";
-import User from "./model/User.js";
 import authRouter from "./routes/authRouters.js";
 import userRouter from "./routes/userRouters.js";
 import inviteRouter from "./routes/inviteRouters.js";
+import connectionRouter from "./routes/connectionRouters.js";
 
 const app = express();
 
@@ -17,20 +17,7 @@ app.use(cookieParser());
 app.use("/", authRouter);
 app.use("/", userRouter);
 app.use("/", inviteRouter);
-
-//**    GET ALL USERS   */
-app.get("/feed", async (req, res) => {
-  try {
-    const users = await User.find({});
-    if (users.length === 0) {
-      res.status(404).send("No Record Found");
-    } else {
-      res.send(users);
-    }
-  } catch (error) {
-    res.status(500).send("Bad request - GET ALL USERS - " + error.message);
-  }
-});
+app.use("/", connectionRouter);
 
 //**    DEFAULT ROUTE FOR ERROR FALLBACK   */
 app.use("/", (err, req, res, next) => {

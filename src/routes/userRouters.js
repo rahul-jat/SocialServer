@@ -1,23 +1,10 @@
 import express from "express";
 import User from "../model/User.js";
 import { userAuth } from "../middlewares/auth.js";
+import Invite from "../model/Invite.js";
+import { INVITE_ACTIONS_STATUS_MAP } from "../utils/constants.js";
 
 const userRouter = express.Router();
-
-//**    GET USER BY EMAIL   */
-userRouter.get("/userByEmail", async (req, res) => {
-  const userEmail = req.body.email;
-  try {
-    const user = await User.find({ email: userEmail });
-    if (user.length === 0) {
-      res.status(404).send("User Not Found");
-    } else {
-      res.send(user);
-    }
-  } catch (err) {
-    res.status(500).send("Bad request - GET USER BY EMAIL - " + err.message);
-  }
-});
 
 // GET PROFILE.
 userRouter.get("/profile", userAuth, (req, res) => {
@@ -28,9 +15,23 @@ userRouter.get("/profile", userAuth, (req, res) => {
   }
 });
 
+//**    GET ALL USERS   */
+userRouter.get("/list", userAuth, async (req, res) => {
+  try {
+    const users = await User.find({}).toDisplayData();
+    if (users.length === 0) {
+      res.status(404).send("No Record Found");
+    } else {
+      res.json({ conut: users.length, data: users });
+    }
+  } catch (error) {
+    res.status(500).send("Bad request - GET ALL USERS - " + error.message);
+  }
+});
+
 //**   Update USER BY ID   */
 userRouter.patch("/user", userAuth, async (req, res) => {
-  const userId = req.body.userId;
+  const userId = req.user._id;
   const data = req.body;
   try {
     const updateUser = await User.findByIdAndUpdate(userId, data, {
@@ -58,6 +59,44 @@ userRouter.delete("/user", userAuth, async (req, res) => {
     }
   } catch (error) {
     res.status(500).send("Bad request [DELETE USER ID] - " + error.message);
+  }
+});
+
+//**    GET ALL USERS   */
+userRouter.get("/feed", userAuth, async (req, res) => {
+  try {
+    const loggedInUser = req.user;
+
+    const nonPandingStatus = Object.values(INVITE_ACTIONS_STATUS_MAP)
+      .filter((status) => status !== "Pending")
+      .map((status) => ({ status }));
+
+    const usersToHide = await Invite.find({
+      $and: [
+        { $or: [...nonPandingStatus] },
+        {
+          $or: [
+            { senderId: loggedInUser._id },
+            { receiverId: loggedInUser._id },
+          ],
+        },
+      ],
+    });
+
+    const usersIdsToHide = usersToHide.map((invite) => {
+      if (invite.senderId.equals(loggedInUser._id)) {
+        return { _id: invite.receiverId };
+      } else {
+        return { _id: invite.senderId };
+      }
+    });
+
+    const userFeed = await User.find({
+      $nor: [{ _id: loggedInUser._id }, ...usersIdsToHide],
+    }).toDisplayData();
+    res.json({ conut: userFeed.length, data: userFeed });
+  } catch (error) {
+    res.status(500).send("Something is wrong - " + error);
   }
 });
 

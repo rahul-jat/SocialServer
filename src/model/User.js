@@ -3,6 +3,7 @@ import validator from "validator";
 import jwt from "jsonwebtoken";
 import process from "node:process";
 import { comparePassword } from "../utils/hashing.js";
+import { USERS_DISPLAY_DATA } from "../utils/constants.js";
 
 const userSchema = new mongoose.Schema(
   {
@@ -64,7 +65,7 @@ const userSchema = new mongoose.Schema(
         "https://media.istockphoto.com/id/2212478701/vector/monochrome-female-silhouette-with-short-hair.jpg",
       validate(value) {
         if (!validator.isURL(value)) {
-          throw new Error("Not a value image url");
+          throw new Error("Not a value image url - " + value);
         }
       },
     },
@@ -83,9 +84,21 @@ userSchema.methods.createSessionToken = async function () {
   const token = await jwt.sign(
     { _id: this._id, email: this.email },
     process.env.JWT_SECRET,
-    { expiresIn: 60 },
+    { expiresIn: 60 * 5 },
   );
   return token;
+};
+
+userSchema.query.toDisplayData = function () {
+  return this.transform((docs) => {
+    return docs.map((doc) => {
+      const userObj = {};
+      USERS_DISPLAY_DATA.forEach((key) => {
+        userObj[key] = doc[key];
+      });
+      return userObj;
+    });
+  });
 };
 
 const User = mongoose.model("User", userSchema);

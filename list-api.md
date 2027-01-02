@@ -6,6 +6,13 @@
     /login
     /logout
 
+## user
+
+    /profile    GET
+    /list       GET
+    /user       PATCH
+    /user        DELETTE
+
 ## feed
 
 ## invite
