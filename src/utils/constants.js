@@ -16,11 +16,11 @@ const USERS_DISPLAY_DATA = [
   "firstName",
   "lastName",
   "email",
-  "gender",
-  "address",
-  "age",
-  "photoUrl",
-  "skills",
+  // "gender",
+  // "address",
+  // "age",
+  // "photoUrl",
+  // "skills",
 ];
 
 const INVITE_ACTIONS_STATUS_MAP = {

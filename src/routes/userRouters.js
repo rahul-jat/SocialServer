@@ -18,7 +18,13 @@ userRouter.get("/profile", userAuth, (req, res) => {
 //**    GET ALL USERS   */
 userRouter.get("/list", userAuth, async (req, res) => {
   try {
-    const users = await User.find({}).toDisplayData();
+    const page = req.query.page || 1;
+    let limit = req.query.limit || 10;
+    if (limit > 50) {
+      limit = 50;
+    }
+    const skip = (page - 1) * limit;
+    const users = await User.find({}).skip(skip).limit(limit).toDisplayData();
     if (users.length === 0) {
       res.status(404).send("No Record Found");
     } else {
@@ -66,6 +72,12 @@ userRouter.delete("/user", userAuth, async (req, res) => {
 userRouter.get("/feed", userAuth, async (req, res) => {
   try {
     const loggedInUser = req.user;
+    const page = req.query.page || 1;
+    let limit = req.query.limit || 10;
+    if (limit > 50) {
+      limit = 50;
+    }
+    const skip = (page - 1) * limit;
 
     const nonPandingStatus = Object.values(INVITE_ACTIONS_STATUS_MAP)
       .filter((status) => status !== "Pending")
@@ -93,7 +105,10 @@ userRouter.get("/feed", userAuth, async (req, res) => {
 
     const userFeed = await User.find({
       $nor: [{ _id: loggedInUser._id }, ...usersIdsToHide],
-    }).toDisplayData();
+    })
+      .skip(skip)
+      .limit(limit)
+      .toDisplayData();
     res.json({ conut: userFeed.length, data: userFeed });
   } catch (error) {
     res.status(500).send("Something is wrong - " + error);
